@@ -31,3 +31,10 @@ label{display:block;margin:10px 0}label small{display:block;color:#9fb59f}
  -webkit-mask-image:linear-gradient(to left,#000 55%,transparent),linear-gradient(to top,transparent,#000 22%);-webkit-mask-composite:source-in;
  mask-image:linear-gradient(to left,#000 55%,transparent),linear-gradient(to top,transparent,#000 22%);mask-composite:intersect}
 @media(max-width:700px){.hero img{margin:0;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 22%);mask-image:linear-gradient(to bottom,transparent,#000 22%)}}
+
+/* Same font on every phone, and keep the bottom menu clear of the phone's gesture bar */
+body,button,input,select{font-family:Roboto,Arial,Helvetica,sans-serif}
+nav{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+nav a{line-height:1.2}
+body{padding-bottom:110px}
+@media(min-width:800px){nav{padding-bottom:14px}body{padding-bottom:0}}
