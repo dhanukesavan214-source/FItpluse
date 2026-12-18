@@ -19,3 +19,6 @@ button,.btn{display:inline-block;border:1px solid #9dff20;border-radius:99px;pad
 .avatar{width:80px;height:80px;border-radius:50%;background:#9dff20;color:#000;font:800 36px/80px system-ui;text-align:center}
 .ex{width:100%;max-width:350px;border-radius:12px;display:block}a{color:#9dff20}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+.hero img.cut{background:none;border-radius:0;box-shadow:none;max-height:520px;object-fit:contain;filter:drop-shadow(0 0 28px #6dff1066) drop-shadow(0 18px 24px #000a)}
+label{display:block;margin:10px 0}label small{display:block;color:#9fb59f}
