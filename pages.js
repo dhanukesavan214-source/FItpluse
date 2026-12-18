@@ -49,7 +49,7 @@ const views = {
   async dashboard() {
     const a = await rows('activity_logs'), w = await rows('workout_logs'), t = a.filter(x => x.day === day()), goal = +profile.goalMin || 30;
     const week = [6, 5, 4, 3, 2, 1, 0].map(n => [day(n), sum([...a, ...w].filter(x => x.day === day(n)), 'minutes')]);
-    app.innerHTML = `<h1>Welcome back, ${esc(profile.name || user.user_metadata.name)}! 👋</h1><p>Keep going! You're getting stronger every day.</p><div class="grid">${tile('👟 Steps today', sum(t, 'steps'))}${tile('⏱️ Active min', sum(t, 'minutes') + sum(w.filter(x => x.day === day()), 'minutes'))}${tile('🔥 Activities', t.length)}${tile('🏆 Workouts', w.filter(x => x.day === day()).length)}</div>
+    app.innerHTML = `<h1>Welcome back, ${esc(profile.name || user.user_metadata.name)}! 👋</h1><p>Keep going! You're getting stronger every day.</p><div class="grid">${tile('👟 Steps today', sum(t, 'steps'))}${tile('⏱️ Active min', sum(t, 'minutes') + sum(w.filter(x => x.day === day()), 'minutes'))}${tile('🔥 Activities', t.length)}${tile('🏆 Workouts', w.filter(x => x.day === day()).length)}${tile('🍽️ Meals today', get('meal_logs').filter(x => x.day === day()).length)}</div>
     <div class="card">${bar('Today’s target (minutes: ' + goal + ')', week[6][1], goal)}</div><div class="card"><h3>Exercise minutes, last 7 days</h3>${cols(week)}</div><div class="card"><h3>What to do next</h3><p>${a.length ? '✅' : '1️⃣'} Add your walk, run or cycle in <a href="activity.html">Activity</a></p><p>${w.length ? '✅' : '2️⃣'} Get exercises in <a href="workout.html">Workout</a></p><p>${a.length && w.length ? '✅' : '3️⃣'} See your results in <a href="progress.html">Progress</a></p></div><a class="btn" href="activity.html">Add activity</a><a class="btn" href="workout.html">Start workout</a><button onclick="demo()">Show sample data (replaces your records)</button>`;
   },
   async activity() {
@@ -104,7 +104,7 @@ const views = {
 };
 const HELP = {
   dashboard: 'This page shows what you did today.',
-  activity: 'Walked, ran or cycled? Type the minutes and press Save.',
+  activity: 'Walked, ran or cycled? Type the minutes and press Save. Scroll down to note what you ate today.',
   workout: '1. Tick body parts. 2. Press “Get my workout”. 3. Press Start, tick each exercise you finish, then press Finish.',
   progress: 'See how much you exercised and which badges you won.',
   profile: 'Change your details here, then press Save.'
@@ -115,6 +115,14 @@ function welcome() {
   app.innerHTML = `<h1>Welcome to FITPULSE</h1><div class="card">FITPULSE helps you <b>exercise the right way</b> and <b>note your progress</b>. First, answer the 6 questions below. It takes 1 minute. We use your answers to choose safe exercises for you.</div><form id="w" class="card"><h3>Step 1: About you</h3>${f('Your name', 'Example: Arun', '<input name="name" required>')}${f('Your age', 'In years', '<input name="age" type="number" min="13" max="90" required>')}${f('Your height', 'In cm. Example: 170', '<input name="height" type="number" min="100" max="230" required>')}${f('Your weight', 'In kg. Example: 65', '<input name="weight" type="number" min="30" max="250" required>')}${f('Have you exercised before?', 'Choose one', '<select name="level"><option value="1">No, I am a beginner</option><option value="2">Yes, a little</option><option value="3">Yes, I exercise a lot</option></select>')}${f('What do you want?', 'Choose one', '<select name="goal"><option value="General">Stay fit and healthy</option><option value="Strength">Build strength</option></select>')}<button>Save and continue →</button></form>`;
   $('#w').onsubmit = async e => { e.preventDefault(); await saveProfile({ ...profile, ...Object.fromEntries(new FormData(e.target)) }); location.href = 'dashboard.html'; };
 }
+const _act = views.activity;
+views.activity = async () => {
+  await _act();
+  const m = (await rows('meal_logs')).filter(x => x.day === day());
+  app.insertAdjacentHTML('beforeend', `<h2>🍽️ Food diary (today)</h2><form id="mf" class="card"><label><b>Which meal?</b><select name="meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></label><label><b>What did you eat?</b><small>Example: 2 idli and sambar</small><input name="food" required maxlength="80"></label><label><b>Calories</b><small>Optional. Leave empty if you do not know.</small><input name="cal" type="number" min="0" max="3000"></label><button>Add meal</button></form><div class="card"><b>Total calories today: ${sum(m, 'cal')}</b>${m.map(x => `<p>${esc(x.meal)}: ${esc(x.food)} ${x.cal ? '(' + x.cal + ' cal)' : ''} <button data-m="${x.id}">Delete</button></p>`).join('') || '<p>No meals added yet.</p>'}</div>`);
+  $('#mf').onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); db.from('meal_logs').insert({ day: day(), meal: v.meal, food: v.food, cal: +v.cal || 0 }); views.activity(); };
+  app.onclick = e => { const id = e.target.dataset.m; if (id) { db.from('meal_logs').delete().eq('id', id); views.activity(); } };
+};
 (async () => {
   nav();
   if (!profile.name) return welcome();
